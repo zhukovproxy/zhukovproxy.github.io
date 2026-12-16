@@ -11,6 +11,7 @@
             --text-main: #f4f2f8;
             --text-muted: #8b859c;
             --accent: #7c3aed;
+            --accent-light: #a78bfa;
             --accent-hover: #6d28d9;
             --accent-glow: rgba(124, 58, 237, 0.35);
             --online: #10b981;
@@ -110,7 +111,9 @@
         .status-badge {
             display: inline-flex;
             align-items: center;
+            justify-content: center;
             gap: 8px;
+            min-height: 34px;
             background: rgba(255, 255, 255, 0.03);
             border: 1px solid rgba(167, 139, 250, 0.18);
             padding: 7px 16px;
@@ -120,7 +123,44 @@
             color: var(--text-main);
         }
 
-        .dot {
+        /* Три фиолетовые точки при поиске */
+        .loader-dots {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .loader-dots span {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background-color: var(--accent-light);
+            box-shadow: 0 0 8px rgba(167, 139, 250, 0.8);
+            animation: dotPulse 1.2s infinite ease-in-out;
+        }
+
+        .loader-dots span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .loader-dots span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes dotPulse {
+            0%, 80%, 100% {
+                transform: scale(0.65);
+                opacity: 0.4;
+            }
+            40% {
+                transform: scale(1.15);
+                opacity: 1;
+            }
+        }
+
+        /* Зелёная точка статуса онлайн */
+        .dot-online {
+            display: none;
             width: 8px;
             height: 8px;
             border-radius: 50%;
@@ -152,6 +192,11 @@
         .connect-btn:active {
             transform: scale(0.97);
         }
+
+        .connect-btn.searching {
+            opacity: 0.55;
+            pointer-events: none;
+        }
     </style>
 </head>
 <body>
@@ -164,11 +209,16 @@
         </div>
 
         <div class="status-badge">
-            <span class="dot"></span>
-            <span id="statusText">База узлов: 9 онлайн</span>
+            <div class="loader-dots" id="loaderDots">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+            <span class="dot-online" id="onlineDot"></span>
+            <span id="statusText">Идёт поиск...</span>
         </div>
 
-        <a href="#" id="connectBtn" class="connect-btn">
+        <a href="#" id="connectBtn" class="connect-btn searching">
             Подключить
         </a>
     </div>
@@ -228,14 +278,25 @@
     }
 
     const btn = document.getElementById('connectBtn');
+    const loaderDots = document.getElementById('loaderDots');
+    const onlineDot = document.getElementById('onlineDot');
+    const statusText = document.getElementById('statusText');
 
-    // Честная балансировка: выбирает случайный узел из пула и меняет его при каждом клике
     function pickRandomServer() {
         const randomIndex = Math.floor(Math.random() * servers.length);
         btn.href = buildUrl(servers[randomIndex]);
     }
 
     pickRandomServer();
+
+    // Через 1.2 секунды завершаем анимацию поиска и включаем статус "Онлайн"
+    setTimeout(() => {
+        loaderDots.style.display = 'none';
+        onlineDot.style.display = 'inline-block';
+        statusText.textContent = 'Онлайн';
+        btn.classList.remove('searching');
+    }, 1200);
+
     btn.addEventListener('click', () => {
         setTimeout(pickRandomServer, 300);
     });
@@ -243,4 +304,3 @@
 
 </body>
 </html>
-
