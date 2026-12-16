@@ -211,7 +211,7 @@
             <span id="statusText">Подбор...</span>
         </div>
 
-        <a href="tg://proxy?server=storagexx.space&port=443&secret=7iS2FVaj7Em8DHpafoUlcChzdG9yYWdleHguc3BhY2U" id="connectBtn" class="connect-btn">
+        <a href="#" id="connectBtn" class="connect-btn">
             Подключить
         </a>
     </div>
@@ -269,6 +269,15 @@
         return `tg://proxy?server=${item.server}&port=${item.port}&secret=${item.secret}`;
     }
 
+    function shuffle(array) {
+        const arr = [...array];
+        for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        return arr;
+    }
+
     const btn = document.getElementById('connectBtn');
     const loaderDots = document.getElementById('loaderDots');
     const onlineDot = document.getElementById('onlineDot');
@@ -317,12 +326,16 @@
     }
 
     async function runLiveScan() {
+        const shuffledServers = shuffle(servers);
         activePool = [];
         firstFound = false;
-        await Promise.all(servers.map(probeServer));
+
+        btn.href = buildUrl(shuffledServers[0]);
+
+        await Promise.all(shuffledServers.map(probeServer));
 
         if (activePool.length === 0) {
-            activePool = servers.map(item => ({ ping: 50, item }));
+            activePool = shuffledServers.map(item => ({ ping: 50, item }));
             showReady(activePool[0].item);
         } else {
             btn.href = buildUrl(activePool[0].item);
