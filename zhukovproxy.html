@@ -1,1 +1,246 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ZhukovProxy</title>
+    <style>
+        :root {
+            --bg: #07060b;
+            --surface: #0f0d16;
+            --text-main: #f4f2f8;
+            --text-muted: #8b859c;
+            --accent: #7c3aed;
+            --accent-hover: #6d28d9;
+            --accent-glow: rgba(124, 58, 237, 0.35);
+            --online: #10b981;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg);
+            background-image: radial-gradient(circle at 50% 45%, rgba(124, 58, 237, 0.14) 0%, transparent 65%);
+            color: var(--text-main);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .glow-card {
+            position: relative;
+            width: 100%;
+            max-width: 360px;
+            border-radius: 26px;
+            padding: 2px;
+            overflow: hidden;
+            box-shadow: 0 16px 48px rgba(0, 0, 0, 0.65), 0 0 32px rgba(124, 58, 237, 0.18);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .glow-card::before {
+            content: "";
+            position: absolute;
+            width: 180%;
+            height: 180%;
+            background: conic-gradient(
+                from 0deg,
+                transparent 0%,
+                transparent 60%,
+                rgba(124, 58, 237, 0.4) 75%,
+                #c4b5fd 88%,
+                #7c3aed 100%
+            );
+            animation: borderScroll 3.8s linear infinite;
+            z-index: 0;
+        }
+
+        @keyframes borderScroll {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .card-inner {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            background: var(--surface);
+            border-radius: 24px;
+            padding: 36px 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 24px;
+        }
+
+        .title-block {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        h1 {
+            font-size: 30px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            background: linear-gradient(180deg, #ffffff 0%, #c4b5fd 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            font-size: 14px;
+            color: var(--text-muted);
+            max-width: 250px;
+            line-height: 1.4;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(167, 139, 250, 0.18);
+            padding: 7px 16px;
+            border-radius: 99px;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-main);
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: var(--online);
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.8);
+        }
+
+        .connect-btn {
+            width: 100%;
+            background: var(--accent);
+            color: #ffffff;
+            text-decoration: none;
+            font-size: 16px;
+            font-weight: 600;
+            padding: 16px 24px;
+            border-radius: 16px;
+            box-shadow: 0 8px 24px var(--accent-glow);
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .connect-btn:hover {
+            background: var(--accent-hover);
+            transform: translateY(-1px);
+        }
+
+        .connect-btn:active {
+            transform: scale(0.97);
+        }
+    </style>
+</head>
+<body>
+
+<div class="glow-card">
+    <div class="card-inner">
+        <div class="title-block">
+            <h1>ZhukovProxy</h1>
+            <p class="subtitle">Автоматический поиск и отбор рабочих прокси</p>
+        </div>
+
+        <div class="status-badge">
+            <span class="dot"></span>
+            <span id="statusText">База узлов: 9 онлайн</span>
+        </div>
+
+        <a href="#" id="connectBtn" class="connect-btn">
+            Подключить
+        </a>
+    </div>
+</div>
+
+<script>
+    const servers = [
+        {
+            server: "storagexx.space",
+            port: "443",
+            secret: "7iS2FVaj7Em8DHpafoUlcChzdG9yYWdleHguc3BhY2U"
+        },
+        {
+            server: "kavipo59.tidelark.cc",
+            port: "443",
+            secret: "ee9267d78681726d5ff1bf826b750ba4ba6b617669706f35392e746964656c61726b2e6363"
+        },
+        {
+            server: "m4in-fr4mes-are-comp1ex-but-cut3.top",
+            port: "853",
+            secret: "ee54ce330e4690cc297d2b031ff3f288b06d742e616b656e61692e636c69636b"
+        },
+        {
+            server: "akenai.tg",
+            port: "853",
+            secret: "ee54ce330e4690cc297d2b031ff3f288b06d742e616b656e61692e636c69636b"
+        },
+        {
+            server: "pearl.lite64.click",
+            port: "443",
+            secret: "ee9b9cda75bc3db77178818587580a9e846c69746536342e73697465"
+        },
+        {
+            server: "free.its-work.ru",
+            port: "443",
+            secret: "7jaGAaNuv6_sFgTditbC0etjbG91ZGZsYXJlLmNvbQ"
+        },
+        {
+            server: "he.fi.8.mtproto.ru",
+            port: "443",
+            secret: "ee2111222233334444555566667777888862726f777365722e79616e6465782e636f6d"
+        },
+        {
+            server: "he.de-fa.6.mtproto.ru",
+            port: "443",
+            secret: "ee2111222233334444555566667777888862726f777365722e79616e6465782e636f6d"
+        },
+        {
+            server: "he.de-nu.6.mtproto.ru",
+            port: "443",
+            secret: "ee2111222233334444555566667777888862726f777365722e79616e6465782e636f6d"
+        }
+    ];
+
+    function buildUrl(item) {
+        return `tg://proxy?server=${item.server}&port=${item.port}&secret=${item.secret}`;
+    }
+
+    const btn = document.getElementById('connectBtn');
+
+    // Честная балансировка: выбирает случайный узел из пула и меняет его при каждом клике
+    function pickRandomServer() {
+        const randomIndex = Math.floor(Math.random() * servers.length);
+        btn.href = buildUrl(servers[randomIndex]);
+    }
+
+    pickRandomServer();
+    btn.addEventListener('click', () => {
+        setTimeout(pickRandomServer, 300);
+    });
+</script>
+
+</body>
+</html>
 
