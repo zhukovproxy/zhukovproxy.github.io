@@ -226,6 +226,39 @@
             pointer-events: none;
             box-shadow: none;
         }
+
+        /* Новая кнопка "Найти другой сервер" */
+        .another-btn {
+            width: 100%;
+            background-color: #7c3aed !important;
+            color: #ffffff !important;
+            -webkit-text-fill-color: #ffffff !important;
+            border: none;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 16px;
+            font-weight: 600;
+            padding: 16px 24px;
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(124, 58, 237, 0.35);
+            transition: all 0.25s ease;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .another-btn.show {
+            display: flex;
+        }
+
+        .another-btn:hover {
+            background-color: #6d28d9 !important;
+            transform: translateY(-1px);
+        }
+
+        .another-btn:active {
+            transform: scale(0.97);
+        }
     </style>
 
 </head>
@@ -256,6 +289,10 @@
 
         <button type="button" id="connectBtn" class="connect-btn disabled">
             Подключить
+        </button>
+
+        <button type="button" id="anotherBtn" class="another-btn">
+            Найти другой сервер
         </button>
     </div>
 </div>
@@ -345,6 +382,7 @@
     }
 
     const btn = document.getElementById('connectBtn');
+    const anotherBtn = document.getElementById('anotherBtn');
     const loaderDots = document.getElementById('loaderDots');
     const onlineDot = document.getElementById('onlineDot');
     const statusText = document.getElementById('statusText');
@@ -362,6 +400,7 @@
         onlineDot.style.display = 'inline-block';
         statusText.textContent = 'Найден';
         btn.classList.remove('disabled');
+        anotherBtn.classList.add('show');
     }
 
     function probeServer(item) {
@@ -420,6 +459,11 @@
             window.location.href = currentTargetUrl;
         }
         setTimeout(rotateToNext, 150);
+    });
+
+    // Кнопка "Найти другой сервер" перезагружает страницу — поиск запускается заново
+    anotherBtn.addEventListener('click', () => {
+        location.reload();
     });
 
     document.addEventListener('visibilitychange', () => {
