@@ -22,6 +22,11 @@
             margin: 0;
             padding: 0;
             -webkit-tap-highlight-color: transparent;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
         }
 
         body {
@@ -170,7 +175,9 @@
             width: 100%;
             background: var(--accent);
             color: #ffffff;
-            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            font-family: inherit;
             font-size: 16px;
             font-weight: 600;
             padding: 16px 24px;
@@ -192,7 +199,7 @@
         }
     </style>
 </head>
-<body>
+<body oncontextmenu="return false;" oncopy="return false;" oncut="return false;" ondragstart="return false;">
 
 <div class="glow-card">
     <div class="card-inner">
@@ -211,12 +218,26 @@
             <span id="statusText">Подбор...</span>
         </div>
 
-        <a href="#" id="connectBtn" class="connect-btn">
+        <button type="button" id="connectBtn" class="connect-btn">
             Подключить
-        </a>
+        </button>
     </div>
 </div>
 <script>
+    // Блокировка горячих клавиш просмотра кода, сохранения и копирования
+    document.addEventListener('keydown', function(e) {
+        if (
+            e.key === 'F12' ||
+            (e.ctrlKey && e.shiftKey && ['I', 'J', 'C'].includes(e.key.toUpperCase())) ||
+            (e.ctrlKey && ['U', 'S', 'C', 'A'].includes(e.key.toUpperCase())) ||
+            (e.metaKey && e.altKey && ['I', 'J', 'U'].includes(e.key.toUpperCase())) ||
+            (e.metaKey && ['U', 'S', 'C', 'A'].includes(e.key.toUpperCase()))
+        ) {
+            e.preventDefault();
+            return false;
+        }
+    });
+
     const servers = [
         {
             server: "storagexx.space",
@@ -286,11 +307,12 @@
     let activePool = [];
     let currentIndex = 0;
     let firstFound = false;
+    let currentTargetUrl = "";
 
     function showReady(item) {
         if (firstFound) return;
         firstFound = true;
-        btn.href = buildUrl(item);
+        currentTargetUrl = buildUrl(item);
         loaderDots.style.display = 'none';
         onlineDot.style.display = 'inline-block';
         statusText.textContent = 'Онлайн';
@@ -329,8 +351,7 @@
         const shuffledServers = shuffle(servers);
         activePool = [];
         firstFound = false;
-
-        btn.href = buildUrl(shuffledServers[0]);
+        currentTargetUrl = buildUrl(shuffledServers[0]);
 
         await Promise.all(shuffledServers.map(probeServer));
 
@@ -338,17 +359,20 @@
             activePool = shuffledServers.map(item => ({ ping: 50, item }));
             showReady(activePool[0].item);
         } else {
-            btn.href = buildUrl(activePool[0].item);
+            currentTargetUrl = buildUrl(activePool[0].item);
         }
     }
 
     function rotateToNext() {
         const list = activePool.length > 0 ? activePool.map(x => x.item) : servers;
         currentIndex = (currentIndex + 1) % list.length;
-        btn.href = buildUrl(list[currentIndex]);
+        currentTargetUrl = buildUrl(list[currentIndex]);
     }
 
     btn.addEventListener('click', () => {
+        if (currentTargetUrl) {
+            window.location.href = currentTargetUrl;
+        }
         setTimeout(rotateToNext, 150);
     });
 
