@@ -97,6 +97,21 @@
             gap: 8px;
         }
 
+        .brand-row {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .shield-icon {
+            width: 26px;
+            height: 26px;
+            color: var(--accent-light);
+            filter: drop-shadow(0 0 8px rgba(124, 58, 237, 0.65));
+            flex-shrink: 0;
+        }
+
         h1 {
             font-size: 30px;
             font-weight: 700;
@@ -204,7 +219,13 @@
 <div class="glow-card">
     <div class="card-inner">
         <div class="title-block">
-            <h1>ZhukovProxy</h1>
+            <div class="brand-row">
+                <svg class="shield-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    <path d="m9 12 2 2 4-4"/>
+                </svg>
+                <h1>ZhukovProxy</h1>
+            </div>
             <p class="subtitle">Автоматический поиск и отбор рабочих прокси</p>
         </div>
 
@@ -224,7 +245,6 @@
     </div>
 </div>
 <script>
-    // Блокировка горячих клавиш просмотра кода, сохранения и копирования
     document.addEventListener('keydown', function(e) {
         if (
             e.key === 'F12' ||
@@ -239,11 +259,6 @@
     });
 
     const servers = [
-        {
-            server: "redflag.yazaebalsyadelatproxy.co.uk",
-            port: "443",
-            secret: "ee69e899d89ec68e220ca177557322b27f726564666c61672e79617a7a616562616c73796164656c617470726f78792e6363"
-        },
         {
             server: "mobile.prxtg.top",
             port: "443",
