@@ -6,9 +6,10 @@
     <title>ZhukovProxy</title>
     <meta name="color-scheme" content="dark">
 
-    <style>
+        <style>
         :root {
             color-scheme: dark;
+            forced-color-adjust: none;
             --bg: #07060b;
             --surface: #0f0d16;
             --text-main: #f4f2f8;
@@ -24,6 +25,7 @@
             box-sizing: border-box;
             margin: 0;
             padding: 0;
+            forced-color-adjust: none;
             -webkit-tap-highlight-color: transparent;
             -webkit-user-select: none;
             -moz-user-select: none;
@@ -32,10 +34,13 @@
             -webkit-touch-callout: none;
         }
 
+        html, body {
+            background-color: #07060b !important;
+            color: #f4f2f8 !important;
+        }
+
         body {
-            background-color: var(--bg);
-            background-image: radial-gradient(circle at 50% 45%, rgba(124, 58, 237, 0.14) 0%, transparent 65%);
-            color: var(--text-main);
+            background-image: radial-gradient(circle at 50% 45%, rgba(124, 58, 237, 0.14) 0%, transparent 65%) !important;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             display: flex;
             align-items: center;
@@ -84,7 +89,7 @@
             position: relative;
             z-index: 1;
             width: 100%;
-            background: var(--surface);
+            background-color: #0f0d16 !important;
             border-radius: 24px;
             padding: 36px 24px;
             display: flex;
@@ -110,7 +115,7 @@
         .shield-icon {
             width: 26px;
             height: 26px;
-            color: var(--accent-light);
+            color: #a78bfa !important;
             filter: drop-shadow(0 0 8px rgba(124, 58, 237, 0.65));
             flex-shrink: 0;
         }
@@ -119,14 +124,13 @@
             font-size: 30px;
             font-weight: 700;
             letter-spacing: -0.02em;
-            background: linear-gradient(180deg, #ffffff 0%, #c4b5fd 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
+            color: #ffffff !important;
+            -webkit-text-fill-color: #ffffff !important;
         }
 
         .subtitle {
             font-size: 14px;
-            color: var(--text-muted);
+            color: #8b859c !important;
             max-width: 250px;
             line-height: 1.4;
         }
@@ -137,13 +141,13 @@
             justify-content: center;
             gap: 8px;
             min-height: 34px;
-            background: rgba(255, 255, 255, 0.03);
+            background-color: rgba(255, 255, 255, 0.03) !important;
             border: 1px solid rgba(167, 139, 250, 0.18);
             padding: 7px 16px;
             border-radius: 99px;
             font-size: 13px;
             font-weight: 500;
-            color: var(--text-main);
+            color: #f4f2f8 !important;
         }
 
         .loader-dots {
@@ -156,7 +160,7 @@
             width: 6px;
             height: 6px;
             border-radius: 50%;
-            background-color: var(--accent-light);
+            background-color: #a78bfa !important;
             box-shadow: 0 0 8px rgba(167, 139, 250, 0.8);
             animation: dotPulse 1.2s infinite ease-in-out;
         }
@@ -185,14 +189,15 @@
             width: 8px;
             height: 8px;
             border-radius: 50%;
-            background-color: var(--online);
+            background-color: #10b981 !important;
             box-shadow: 0 0 10px rgba(16, 185, 129, 0.8);
         }
 
         .connect-btn {
             width: 100%;
-            background: var(--accent);
-            color: #ffffff;
+            background-color: #7c3aed !important;
+            color: #ffffff !important;
+            -webkit-text-fill-color: #ffffff !important;
             border: none;
             cursor: pointer;
             font-family: inherit;
@@ -200,7 +205,7 @@
             font-weight: 600;
             padding: 16px 24px;
             border-radius: 16px;
-            box-shadow: 0 8px 24px var(--accent-glow);
+            box-shadow: 0 8px 24px rgba(124, 58, 237, 0.35);
             transition: all 0.25s ease;
             display: flex;
             align-items: center;
@@ -208,7 +213,7 @@
         }
 
         .connect-btn:hover {
-            background: var(--accent-hover);
+            background-color: #6d28d9 !important;
             transform: translateY(-1px);
         }
 
@@ -222,6 +227,7 @@
             box-shadow: none;
         }
     </style>
+
 </head>
 <body oncontextmenu="return false;" oncopy="return false;" oncut="return false;" ondragstart="return false;">
 
