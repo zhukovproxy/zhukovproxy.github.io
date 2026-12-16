@@ -198,7 +198,7 @@
             padding: 16px 24px;
             border-radius: 16px;
             box-shadow: 0 8px 24px var(--accent-glow);
-            transition: all 0.2s ease;
+            transition: all 0.25s ease;
             display: flex;
             align-items: center;
             justify-content: center;
@@ -211,6 +211,12 @@
 
         .connect-btn:active {
             transform: scale(0.97);
+        }
+
+        .connect-btn.disabled {
+            opacity: 0.45;
+            pointer-events: none;
+            box-shadow: none;
         }
     </style>
 </head>
@@ -239,7 +245,7 @@
             <span id="statusText">Поиск</span>
         </div>
 
-        <button type="button" id="connectBtn" class="connect-btn">
+        <button type="button" id="connectBtn" class="connect-btn disabled">
             Подключить
         </button>
     </div>
@@ -341,6 +347,7 @@
         loaderDots.style.display = 'none';
         onlineDot.style.display = 'inline-block';
         statusText.textContent = 'Найден';
+        btn.classList.remove('disabled');
     }
 
     function probeServer(item) {
