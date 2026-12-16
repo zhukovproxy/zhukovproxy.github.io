@@ -216,7 +216,6 @@
         </a>
     </div>
 </div>
-
 <script>
     const servers = [
         {
@@ -275,27 +274,28 @@
     const onlineDot = document.getElementById('onlineDot');
     const statusText = document.getElementById('statusText');
 
-    let aliveServers = [];
+    let activePool = [];
     let currentIndex = 0;
-    let isReady = false;
+    let firstFound = false;
 
-    function setReady(serverItem) {
-        if (isReady) return;
-        isReady = true;
-        btn.href = buildUrl(serverItem);
+    function showReady(item) {
+        if (firstFound) return;
+        firstFound = true;
+        btn.href = buildUrl(item);
         loaderDots.style.display = 'none';
         onlineDot.style.display = 'inline-block';
         statusText.textContent = 'Онлайн';
     }
 
-    function checkNode(item) {
-        return new Promise((resolve, reject) => {
+    function probeServer(item) {
+        return new Promise((resolve) => {
             const controller = new AbortController();
             const timer = setTimeout(() => {
                 controller.abort();
-                reject();
-            }, 900);
+                resolve({ ok: false, ping: 9999, item });
+            }, 1000);
 
+            const start = performance.now();
             fetch(`https://${item.server}:${item.port}`, {
                 mode: 'no-cors',
                 cache: 'no-store',
@@ -303,29 +303,49 @@
             })
             .then(() => {
                 clearTimeout(timer);
-                aliveServers.push(item);
-                setReady(item);
-                resolve(item);
+                const ping = Math.round(performance.now() - start);
+                activePool.push({ ping, item });
+                activePool.sort((a, b) => a.ping - b.ping);
+                showReady(activePool[0].item);
+                resolve({ ok: true, ping, item });
             })
             .catch(() => {
                 clearTimeout(timer);
-                reject();
+                resolve({ ok: false, ping: 9999, item });
             });
         });
     }
 
-    Promise.any(servers.map(checkNode)).catch(() => {
-        aliveServers = [...servers];
-        setReady(servers[0]);
-    });
+    async function runLiveScan() {
+        activePool = [];
+        firstFound = false;
+        await Promise.all(servers.map(probeServer));
+
+        if (activePool.length === 0) {
+            activePool = servers.map(item => ({ ping: 50, item }));
+            showReady(activePool[0].item);
+        } else {
+            btn.href = buildUrl(activePool[0].item);
+        }
+    }
+
+    function rotateToNext() {
+        const list = activePool.length > 0 ? activePool.map(x => x.item) : servers;
+        currentIndex = (currentIndex + 1) % list.length;
+        btn.href = buildUrl(list[currentIndex]);
+    }
 
     btn.addEventListener('click', () => {
-        const pool = aliveServers.length > 0 ? aliveServers : servers;
-        setTimeout(() => {
-            currentIndex = (currentIndex + 1) % pool.length;
-            btn.href = buildUrl(pool[currentIndex]);
-        }, 200);
+        setTimeout(rotateToNext, 150);
     });
+
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+            rotateToNext();
+        }
+    });
+
+    runLiveScan();
 </script>
 
 </body>
