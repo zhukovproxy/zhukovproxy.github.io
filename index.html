@@ -190,11 +190,6 @@
         .connect-btn:active {
             transform: scale(0.97);
         }
-
-        .connect-btn.searching {
-            opacity: 0.55;
-            pointer-events: none;
-        }
     </style>
 </head>
 <body>
@@ -213,10 +208,10 @@
                 <span></span>
             </div>
             <span class="dot-online" id="onlineDot"></span>
-            <span id="statusText">Идёт поиск...</span>
+            <span id="statusText">Подбор...</span>
         </div>
 
-        <a href="#" id="connectBtn" class="connect-btn searching">
+        <a href="tg://proxy?server=storagexx.space&port=443&secret=7iS2FVaj7Em8DHpafoUlcChzdG9yYWdleHguc3BhY2U" id="connectBtn" class="connect-btn">
             Подключить
         </a>
     </div>
@@ -282,52 +277,54 @@
 
     let aliveServers = [];
     let currentIndex = 0;
+    let isReady = false;
 
-    async function checkNode(item) {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 1400);
-        const start = performance.now();
-
-        try {
-            await fetch(`https://${item.server}:${item.port}`, {
-                mode: 'no-cors',
-                cache: 'no-store',
-                signal: controller.signal
-            });
-            clearTimeout(timer);
-            return { ok: true, ping: Math.round(performance.now() - start), item };
-        } catch (e) {
-            clearTimeout(timer);
-            return { ok: false, ping: 9999, item };
-        }
-    }
-
-    async function scanAndSelect() {
-        const results = await Promise.all(servers.map(s => checkNode(s)));
-        aliveServers = results
-            .filter(r => r.ok)
-            .sort((a, b) => a.ping - b.ping)
-            .map(r => r.item);
-
-        if (aliveServers.length === 0) {
-            aliveServers = [...servers];
-        }
-
-        btn.href = buildUrl(aliveServers[0]);
-
+    function setReady(serverItem) {
+        if (isReady) return;
+        isReady = true;
+        btn.href = buildUrl(serverItem);
         loaderDots.style.display = 'none';
         onlineDot.style.display = 'inline-block';
         statusText.textContent = 'Онлайн';
-        btn.classList.remove('searching');
     }
 
-    scanAndSelect();
+    function checkNode(item) {
+        return new Promise((resolve, reject) => {
+            const controller = new AbortController();
+            const timer = setTimeout(() => {
+                controller.abort();
+                reject();
+            }, 900);
+
+            fetch(`https://${item.server}:${item.port}`, {
+                mode: 'no-cors',
+                cache: 'no-store',
+                signal: controller.signal
+            })
+            .then(() => {
+                clearTimeout(timer);
+                aliveServers.push(item);
+                setReady(item);
+                resolve(item);
+            })
+            .catch(() => {
+                clearTimeout(timer);
+                reject();
+            });
+        });
+    }
+
+    Promise.any(servers.map(checkNode)).catch(() => {
+        aliveServers = [...servers];
+        setReady(servers[0]);
+    });
 
     btn.addEventListener('click', () => {
+        const pool = aliveServers.length > 0 ? aliveServers : servers;
         setTimeout(() => {
-            currentIndex = (currentIndex + 1) % aliveServers.length;
-            btn.href = buildUrl(aliveServers[currentIndex]);
-        }, 300);
+            currentIndex = (currentIndex + 1) % pool.length;
+            btn.href = buildUrl(pool[currentIndex]);
+        }, 200);
     });
 </script>
 
