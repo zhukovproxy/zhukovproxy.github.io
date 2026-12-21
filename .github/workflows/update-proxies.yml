@@ -14,11 +14,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Run parser
-        run: node parser.js
-      - name: Commit servers.json
-        run: |
-          git config user.name "proxy-bot"
-          git config user.email "bot@users.noreply.github.com"
-          git add -A servers.json
-          git diff --cached --quiet && echo "NO_CHANGES" || (git commit -m "update proxies $(date -u +%FT%TZ)" && git push)
+      - run: node parser.js
