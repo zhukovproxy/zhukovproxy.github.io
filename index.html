@@ -142,7 +142,7 @@ async function loadPool(){
     const r=await fetch('servers.json?t='+Date.now(),{cache:'no-store'});
     if(!r.ok) throw new Error('HTTP '+r.status);
     const data=await r.json();
-    pool=(data.servers||[]).filter(x=>x.server&&x.port);
+    pool=(data.servers||[]).filter(x=>x.server&&x.port&&x.secret);
     if(data.counts){
       addLine('найдено →',`mtproto:${data.counts.mtproto||0} socks5:${data.counts.socks5||0} http:${data.counts.http||0}`,'ok');
     } else {
@@ -177,7 +177,7 @@ async function pickNext(){
 
   current=pool[idx%pool.length]; idx++;
 
-  await typeLine('type:  ',current.type||'http',14,'type');
+  await typeLine('type:  ',current.type||'mtproto',14,'type');
   await typeLine('server:',current.server,14);
   await typeLine('port:  ',String(current.port),14);
   if(current.secret) await typeLine('secret:',current.secret,6);
@@ -193,7 +193,7 @@ async function pickNext(){
 }
 
 function buildUrl(i){
-  const t=(i.type||'http').toLowerCase();
+  const t=(i.type||'mtproto').toLowerCase();
   if(t==='mtproto'){
     return `tg://proxy?server=${encodeURIComponent(i.server)}&port=${i.port}&secret=${encodeURIComponent(i.secret||'')}`;
   }
@@ -206,7 +206,6 @@ function buildUrl(i){
 btn.addEventListener('click',()=>{ if(current) window.location.href=buildUrl(current); });
 anotherBtn.addEventListener('click',()=>{ pickNext(); });
 
-setInterval(()=>{ if(!typing) loadPool(); }, 5*60*1000);
 loadPool();
 </script>
 </body>
