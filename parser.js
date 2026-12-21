@@ -1,17 +1,14 @@
-// parser.js — кран-парсер MTProto-прокси для GitHub Actions (v2)
+// parser.js — кран-парсер MTProto-прокси (v3)
 const fs = require('fs');
 const net = require('net');
 
 const SOURCES = [
-  // --- GitHub raw (живые на 2025-12) ---
-  "https://raw.githubusercontent.com/TelegramProxies/mtproto/main/proxies.txt",
-  "https://raw.githubusercontent.com/ImL1s/MTProto-Proxy/main/proxies.txt",
-  "https://raw.githubusercontent.com/MrPoMDeT/MTPROTO/main/proxies.txt",
-  "https://raw.githubusercontent.com/hookzof/socks5_list/master/proxy.txt",
-  "https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/http.txt",
-  "https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/socks5.txt",
-  "https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/http.txt",
-  "https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/socks5.txt",
+  // --- GitHub: реальные MTProto-списки ---
+  "https://raw.githubusercontent.com/telegram-mtproto/mtproto-proxy-list/main/proxies.txt",
+  "https://raw.githubusercontent.com/MTProtoProxy/MTProtoProxy/main/proxies.txt",
+  "https://raw.githubusercontent.com/vitalyavolyn/mtproto-proxy-list/main/proxies.txt",
+  "https://raw.githubusercontent.com/ProxyMTProto/ProxyMTProto/main/proxies.txt",
+  "https://raw.githubusercontent.com/AlexeyNeu/mtproto-proxy-list/main/proxies.txt",
 
   // --- Telegram web (HTML) ---
   "https://t.me/s/MTProtoProxies",
@@ -19,17 +16,26 @@ const SOURCES = [
   "https://t.me/s/mtproto_proxy",
   "https://t.me/s/mtproto_proxy_free",
   "https://t.me/s/ProxyBar",
+  "https://t.me/s/mtproto_proxy_list",
+  "https://t.me/s/MTProto_Proxy",
 ];
 
 // tg://proxy?server=...&port=...&secret=...
 const TG_RE = /tg:\/\/proxy\?server=([^&"'\s]+)&port=(\d+)&secret=([a-zA-Z0-9_\-=]+)/g;
 
-// server:port:secret (hex/ee/dd)
-const PLAIN_RE = /([a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}):(\d{2,5}):([a-fA-F0-9]{32,})/g;
+// Иногда в HTML Telegram: tg%3A%2F%2Fproxy%3Fserver%3D...
+const TG_ENC_RE = /tg%3A%2F%2Fproxy%3Fserver%3D([^%&"'\s]+)%26port%3D(\d+)%26secret%3D([a-zA-Z0-9_\-=]+)/g;
 
-// В HTML Telegram-каналов ссылки могут быть с &amp;
+// server:port:secret (hex/ee/dd) — только MTProto
+const PLAIN_RE = /([a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}):(\d{2,5}):((?:ee|dd)[a-fA-F0-9]{32,})/gi;
+
 function unescapeHtml(s) {
-  return s.replace(/&amp;/g, '&');
+  return s
+    .replace(/&amp;/g, '&')
+    .replace(/&#x2F;/g, '/')
+    .replace(/&#x3A;/g, ':')
+    .replace(/&#x3D;/g, '=')
+    .replace(/&#x26;/g, '&');
 }
 
 async function fetchText(url) {
@@ -48,9 +54,14 @@ async function fetchText(url) {
 function parse(text) {
   const out = new Map();
   const clean = unescapeHtml(text);
+
   let m;
   while ((m = TG_RE.exec(clean))) {
     out.set(`${m[1]}:${m[2]}`, { server: m[1], port: m[2], secret: m[3] });
+  }
+  while ((m = TG_ENC_RE.exec(clean))) {
+    const s = decodeURIComponent(m[1]);
+    out.set(`${s}:${m[2]}`, { server: s, port: m[2], secret: m[3] });
   }
   while ((m = PLAIN_RE.exec(clean))) {
     out.set(`${m[1]}:${m[2]}`, { server: m[1], port: m[2], secret: m[3] });
@@ -77,7 +88,6 @@ function checkTcp(server, port, timeout = 5000) {
 async function main() {
   const raw = new Map();
 
-  // 1. Парсим все источники
   await Promise.all(
     SOURCES.map(async (url) => {
       const text = await fetchText(url);
@@ -88,7 +98,6 @@ async function main() {
   );
   console.log(`[*] Всего уникальных: ${raw.size}`);
 
-  // 2. TCP-проверка
   const items = [...raw.values()];
   const alive = [];
   let i = 0;
@@ -101,7 +110,6 @@ async function main() {
   }
   await Promise.all(Array.from({ length: CONCURRENCY }, worker));
 
-  // 3. Сортировка/лимит
   alive.sort(() => Math.random() - 0.5);
   const top = alive.slice(0, 300);
 
