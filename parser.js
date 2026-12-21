@@ -3,11 +3,11 @@ const net = require('net');
 const http = require('http');
 
 const SOURCES = [
-  { url: "https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/http.txt",   type: "http" },
+  { url: "https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/http.txt", type: "http" },
   { url: "https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/socks5.txt", type: "socks5" },
-  { url: "https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/http.txt",   type: "http" },
+  { url: "https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/http.txt", type: "http" },
   { url: "https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/socks5.txt", type: "socks5" },
-  { url: "https://raw.githubusercontent.com/hookzof/socks5_list/master/proxy.txt",   type: "socks5" },
+  { url: "https://raw.githubusercontent.com/hookzof/socks5_list/master/proxy.txt", type: "socks5" },
 ];
 
 const IP_PORT_RE = /^(\d{1,3}(?:\.\d{1,3}){3}):(\d{2,5})$/;
@@ -16,7 +16,9 @@ async function fetchText(url) {
   try {
     const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0" } });
     if (r.ok) return await r.text();
-  } catch {}
+  } catch (e) {
+    console.error(`[!] fetch ${url}: ${e.message}`);
+  }
   return "";
 }
 
@@ -31,7 +33,6 @@ function parseIpPort(text, type) {
   return out;
 }
 
-// --- Реальная проверка HTTP-прокси: делаем GET http://api.ipify.org через прокси ---
 function checkHttpProxy(server, port, timeout = 4000) {
   return new Promise((resolve) => {
     const req = http.request({
@@ -52,7 +53,6 @@ function checkHttpProxy(server, port, timeout = 4000) {
   });
 }
 
-// --- Реальная проверка SOCKS5: рукопожатие + CONNECT к api.ipify.org:80 ---
 function checkSocks5(server, port, timeout = 4000) {
   return new Promise((resolve) => {
     const sock = net.createConnection({ host: server, port: Number(port) });
@@ -62,22 +62,18 @@ function checkSocks5(server, port, timeout = 4000) {
     sock.setTimeout(timeout, () => finish(false));
     sock.on('error', () => finish(false));
     sock.on('connect', () => {
-      // 1. Приветствие SOCKS5: версия 5, 1 метод — без авторизации (0x00)
       sock.write(Buffer.from([0x05, 0x01, 0x00]));
     });
     sock.once('data', (buf) => {
-      // Ответ: 0x05 0x00 (метод принят)
       if (buf.length < 2 || buf[0] !== 0x05 || buf[1] !== 0x00) return finish(false);
-      // 2. CONNECT к api.ipify.org:80
       const host = 'api.ipify.org';
       const req = Buffer.concat([
         Buffer.from([0x05, 0x01, 0x00, 0x03, host.length]),
         Buffer.from(host),
-        Buffer.from([0x00, 0x50]), // порт 80
+        Buffer.from([0x00, 0x50]),
       ]);
       sock.write(req);
       sock.once('data', (buf2) => {
-        // Ответ: 0x05 0x00 ... (успех)
         finish(buf2.length >= 2 && buf2[0] === 0x05 && buf2[1] === 0x00);
       });
     });
@@ -86,6 +82,7 @@ function checkSocks5(server, port, timeout = 4000) {
 
 async function main() {
   const raw = new Map();
+
   await Promise.all(SOURCES.map(async (src) => {
     const text = await fetchText(src.url);
     const found = parseIpPort(text, src.type);
@@ -125,8 +122,14 @@ async function main() {
     counts: { mtproto: 0, socks5: socks5.length, http: http.length },
     servers: [...socks5, ...http],
   };
-  fs.writeFileSync("servers.json", JSON.stringify(result, null, 2));
+
+  const json = JSON.stringify(result, null, 2);
+  fs.writeFileSync("servers.json", json);
+  console.log(`[+] Записано байт: ${Buffer.byteLength(json)}`);
   console.log(`[+] РЕАЛЬНО ЖИВЫХ: ${alive.length} (socks5:${socks5.length}, http:${http.length})`);
 }
 
-main();
+main().catch(err => {
+  console.error('[!] FATAL:', err);
+  process.exit(1);
+});
