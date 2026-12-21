@@ -1,7 +1,6 @@
 const fs = require('fs');
-const http = require('http');
-const https = require('https');
 const net = require('net');
+const http = require('http');
 
 const SOURCES = [
   { url: "https://raw.githubusercontent.com/TheSpeedX/PROXY-List/master/http.txt",   type: "http" },
@@ -9,29 +8,16 @@ const SOURCES = [
   { url: "https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/http.txt",   type: "http" },
   { url: "https://raw.githubusercontent.com/monosans/proxy-list/main/proxies/socks5.txt", type: "socks5" },
   { url: "https://raw.githubusercontent.com/hookzof/socks5_list/master/proxy.txt",   type: "socks5" },
-  { url: "https://t.me/s/MTProtoProxies",       type: "mtproto" },
-  { url: "https://t.me/s/ProxyMTProto",         type: "mtproto" },
-  { url: "https://t.me/s/mtproto_proxy",        type: "mtproto" },
 ];
 
-const TG_PROXY_RE = /tg:\/\/proxy\?server=([^&"'\s]+)&(?:amp;)?port=(\d+)&(?:amp;)?secret=([a-zA-Z0-9_\-=]+)/g;
 const IP_PORT_RE = /^(\d{1,3}(?:\.\d{1,3}){3}):(\d{2,5})$/;
 
 async function fetchText(url) {
   try {
-    const r = await fetch(url, {
-      headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0 Safari/537.36" },
-    });
+    const r = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0" } });
     if (r.ok) return await r.text();
   } catch {}
   return "";
-}
-
-function parseMtproto(text) {
-  const out = [];
-  let m;
-  while ((m = TG_PROXY_RE.exec(text))) out.push({ server: m[1], port: m[2], secret: m[3], type: "mtproto" });
-  return out;
 }
 
 function parseIpPort(text, type) {
@@ -45,8 +31,8 @@ function parseIpPort(text, type) {
   return out;
 }
 
-// Реальная проверка HTTP-прокси через запрос к api.ipify.org
-function checkHttpProxy(server, port, timeout = 3000) {
+// --- Реальная проверка HTTP-прокси: делаем GET http://api.ipify.org через прокси ---
+function checkHttpProxy(server, port, timeout = 4000) {
   return new Promise((resolve) => {
     const req = http.request({
       host: server,
@@ -54,9 +40,11 @@ function checkHttpProxy(server, port, timeout = 3000) {
       method: 'GET',
       path: 'http://api.ipify.org',
       timeout,
+      headers: { Host: 'api.ipify.org', Connection: 'close' },
     }, (res) => {
-      res.resume();
-      resolve(res.statusCode === 200);
+      let data = '';
+      res.on('data', c => data += c);
+      res.on('end', () => resolve(res.statusCode === 200 && /\d+\.\d+\.\d+\.\d+/.test(data)));
     });
     req.on('error', () => resolve(false));
     req.on('timeout', () => { req.destroy(); resolve(false); });
@@ -64,15 +52,35 @@ function checkHttpProxy(server, port, timeout = 3000) {
   });
 }
 
-// Проверка SOCKS5 через TCP connect
-function checkTcp(server, port, timeout = 1500) {
+// --- Реальная проверка SOCKS5: рукопожатие + CONNECT к api.ipify.org:80 ---
+function checkSocks5(server, port, timeout = 4000) {
   return new Promise((resolve) => {
     const sock = net.createConnection({ host: server, port: Number(port) });
     let done = false;
     const finish = (ok) => { if (done) return; done = true; sock.destroy(); resolve(ok); };
+
     sock.setTimeout(timeout, () => finish(false));
-    sock.once("connect", () => finish(true));
-    sock.once("error", () => finish(false));
+    sock.on('error', () => finish(false));
+    sock.on('connect', () => {
+      // 1. Приветствие SOCKS5: версия 5, 1 метод — без авторизации (0x00)
+      sock.write(Buffer.from([0x05, 0x01, 0x00]));
+    });
+    sock.once('data', (buf) => {
+      // Ответ: 0x05 0x00 (метод принят)
+      if (buf.length < 2 || buf[0] !== 0x05 || buf[1] !== 0x00) return finish(false);
+      // 2. CONNECT к api.ipify.org:80
+      const host = 'api.ipify.org';
+      const req = Buffer.concat([
+        Buffer.from([0x05, 0x01, 0x00, 0x03, host.length]),
+        Buffer.from(host),
+        Buffer.from([0x00, 0x50]), // порт 80
+      ]);
+      sock.write(req);
+      sock.once('data', (buf2) => {
+        // Ответ: 0x05 0x00 ... (успех)
+        finish(buf2.length >= 2 && buf2[0] === 0x05 && buf2[1] === 0x00);
+      });
+    });
   });
 }
 
@@ -80,7 +88,7 @@ async function main() {
   const raw = new Map();
   await Promise.all(SOURCES.map(async (src) => {
     const text = await fetchText(src.url);
-    const found = src.type === "mtproto" ? parseMtproto(text) : parseIpPort(text, src.type);
+    const found = parseIpPort(text, src.type);
     console.log(`[*] ${src.url} -> ${found.length}`);
     for (const it of found) raw.set(`${it.type}:${it.server}:${it.port}`, it);
   }));
@@ -92,34 +100,33 @@ async function main() {
 
   const alive = [];
   let i = 0;
-  const CONCURRENCY = 100;
+  const CONCURRENCY = 80;
 
   async function worker() {
     while (i < items.length) {
       const cur = items[i++];
       let ok = false;
-      if (cur.type === "http") {
-        ok = await checkHttpProxy(cur.server, cur.port, 3000);
-      } else {
-        ok = await checkTcp(cur.server, cur.port, 1500);
+      if (cur.type === 'http') ok = await checkHttpProxy(cur.server, cur.port);
+      else ok = await checkSocks5(cur.server, cur.port);
+      if (ok) {
+        alive.push(cur);
+        console.log(`[+] ЖИВОЙ: ${cur.type} ${cur.server}:${cur.port}`);
       }
-      if (ok) alive.push(cur);
     }
   }
   await Promise.all(Array.from({ length: CONCURRENCY }, worker));
 
-  const mtproto = alive.filter(x => x.type === "mtproto").slice(0, 100);
-  const socks5  = alive.filter(x => x.type === "socks5").slice(0, 100);
-  const http    = alive.filter(x => x.type === "http").slice(0, 100);
+  const socks5 = alive.filter(x => x.type === "socks5").slice(0, 80);
+  const http   = alive.filter(x => x.type === "http").slice(0, 80);
 
   const result = {
     updated: new Date().toISOString(),
     count: alive.length,
-    counts: { mtproto: mtproto.length, socks5: socks5.length, http: http.length },
-    servers: [...mtproto, ...socks5, ...http],
+    counts: { mtproto: 0, socks5: socks5.length, http: http.length },
+    servers: [...socks5, ...http],
   };
   fs.writeFileSync("servers.json", JSON.stringify(result, null, 2));
-  console.log(`[+] Живых: ${alive.length} (mtproto:${mtproto.length}, socks5:${socks5.length}, http:${http.length})`);
+  console.log(`[+] РЕАЛЬНО ЖИВЫХ: ${alive.length} (socks5:${socks5.length}, http:${http.length})`);
 }
 
 main();
