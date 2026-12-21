@@ -3,267 +3,133 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Proxy Finder</title>
+<title>Proxy</title>
 <meta name="color-scheme" content="dark">
 <style>
 :root{
   color-scheme:dark;
-  --bg:#07060b;
-  --text-main:#f4f2f8;
-  --text-muted:#8b859c;
-  --accent:#7c3aed;
-  --accent-light:#a78bfa;
-  --online:#10b981;
+  --bg:#05060a;
+  --text:#e8e6f0;
+  --muted:#6f6a85;
+  --cyan:#22d3ee;
+  --green:#10b981;
+  --violet:#7c3aed;
 }
 *{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-tap-highlight-color:transparent;}
-html,body{background:#07060b!important;color:#f4f2f8!important;}
+html,body{background:#05060a!important;color:#e8e6f0!important;}
 body{
-  background-image:radial-gradient(circle at 50% 45%,rgba(124,58,237,.14) 0%,transparent 65%)!important;
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-  display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px;text-align:center;
+  display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px;
   overflow:hidden;
 }
 
-.card-wrap{
-  position:relative;
-  padding:24px;
-  border-radius:34px;
-  display:inline-block;
+#bg{
+  position:fixed; inset:0; z-index:0;
+  background-image:
+    linear-gradient(rgba(34,211,238,0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(34,211,238,0.05) 1px, transparent 1px);
+  background-size:40px 40px;
+  mask-image:radial-gradient(circle at 50% 50%, black 30%, transparent 80%);
+  -webkit-mask-image:radial-gradient(circle at 50% 50%, black 30%, transparent 80%);
 }
 
-.pixel-grid{
-  position:absolute;
-  inset:0;
-  border-radius:34px;
-  overflow:hidden;
-  z-index:0;
-  pointer-events:none;
+.big-btn{
+  position:relative; z-index:2;
+  width:180px; height:180px; border-radius:50%;
+  border:none; cursor:pointer;
+  background:radial-gradient(circle at 30% 30%, #221c4c 0%, #0d0b1c 70%);
+  color:#a78bfa;
+  font-family:inherit; font-size:13px; letter-spacing:.18em; text-transform:uppercase;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
+  box-shadow:0 0 0 2px rgba(167,139,250,.25), 0 0 36px rgba(124,58,237,.3);
+  transition:all .3s ease;
+  outline:none;
 }
-.pixel-grid canvas{
-  position:absolute;
-  inset:0;
-  width:100%;
-  height:100%;
-  display:block;
-}
+.big-btn .state{ font-size:11px; color:#6f6a85; letter-spacing:.12em; }
 
-.glow-card{
-  position:relative;
-  z-index:1;
-  width:100%;
-  max-width:340px;
-  border-radius:26px;
-  padding:2px;
-  overflow:hidden;
-  box-shadow:0 16px 48px rgba(0,0,0,.65),0 0 32px rgba(124,58,237,.18);
+.big-btn.on{
+  background:radial-gradient(circle at 30% 30%, #0f3d2f 0%, #07180f 70%);
+  color:#10b981;
+  box-shadow:0 0 0 2px rgba(16,185,129,.5), 0 0 42px rgba(16,185,129,.5);
 }
-.glow-card::before{
-  content:"";position:absolute;width:180%;height:180%;
-  background:conic-gradient(from 0deg,transparent 0%,transparent 60%,rgba(124,58,237,.4) 75%,#c4b5fd 88%,#7c3aed 100%);
-  animation:borderScroll 3.8s linear infinite;z-index:0;
-}
-@keyframes borderScroll{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
-.card-inner{
-  position:relative;z-index:1;width:100%;background:#0f0d16!important;border-radius:24px;
-  padding:26px 20px;display:flex;flex-direction:column;align-items:center;gap:18px;
-}
-.terminal{
-  width:100%;background:#0a0812;border:1px solid rgba(167,139,250,.15);border-radius:14px;
-  padding:14px 16px;text-align:left;font-family:"JetBrains Mono","Consolas",monospace;font-size:12.5px;
-  line-height:1.6;color:#c4b5fd;min-height:88px;white-space:pre-wrap;word-break:break-all;user-select:text;
-}
-.terminal .label{color:#6b6685}
-.terminal .val{color:#e9e4f5}
-.terminal .ok{color:#10b981}
-.connect-btn,.another-btn{
-  width:100%;background:#7c3aed!important;color:#fff!important;border:none;cursor:pointer;
-  font-family:inherit;font-size:16px;font-weight:600;padding:15px 24px;border-radius:16px;
-  box-shadow:0 8px 24px rgba(124,58,237,.35);transition:all .2s ease;
-  display:flex;align-items:center;justify-content:center;
-}
-.another-btn{display:none;background:rgba(124,58,237,.15)!important;border:1px solid rgba(167,139,250,.35);}
-.another-btn.show{display:flex}
-.connect-btn:hover,.another-btn:hover{background:#6d28d9!important;transform:translateY(-1px)}
-.connect-btn:active,.another-btn:active{transform:scale(.97)}
-.connect-btn.disabled{opacity:.45;pointer-events:none;box-shadow:none}
+.big-btn.on .state{ color:#10b981; }
+
+.big-btn.disabled{ opacity:.5; pointer-events:none; }
+.big-btn:active{ transform:scale(.98); }
 </style>
 </head>
 <body>
+<div id="bg"></div>
 
-<div class="card-wrap" id="cardWrap">
-  <div class="pixel-grid" id="pixelGrid"><canvas id="pixelCanvas"></canvas></div>
-  <div class="glow-card">
-    <div class="card-inner">
-      <div class="terminal" id="terminal"></div>
-      <button type="button" id="connectBtn" class="connect-btn disabled">Подключить</button>
-      <button type="button" id="anotherBtn" class="another-btn">Найти новый прокси</button>
-    </div>
-  </div>
-</div>
+<button id="bigBtn" class="big-btn disabled">
+  <span>⏻</span>
+  <span id="bigState" class="state">ПОИСК</span>
+</button>
 
 <script>
 const PROXIES = [
-  { server: "mkima.davay.click", port: "443", secret: "ee39300be14c4d54704c92416d555fa7026d6b696d612e64617661792e636c69636b", type: "mtproto" },
-  { server: "31.130.133.59", port: "443", secret: "ee79612e72754283dd67718731403044", type: "mtproto" },
-  { server: "redflag.yazaebalsyadelatproxy.co.uk", port: "443", secret: "ee69e899d89ec68e220ca177557322b27f726564666c61672e79617a7a616562616c73796164656c617470726f78792e6363", type: "mtproto" },
-  { server: "186.246.4.174", port: "8443", secret: "ddbd7949ea22934a3af773233bd1e6cd87", type: "mtproto" },
-  { server: "ppl.vpnpplvpn.top", port: "8443", secret: "ddbd7949ea22934a3af773233bd1e6cd87", type: "mtproto" },
-  { server: "51.158.187.113", port: "38443", secret: "ddca11911c0de0faffec7edbada55cab1e", type: "mtproto" },
-  { server: "212.47.236.50", port: "38443", secret: "ddca11911c0de0faffec7edbada55cab1e", type: "mtproto" },
-  { server: "dns.dnsrender.info", port: "443", secret: "ee79e344818749bd7ac519130220c25d09", type: "mtproto" },
-  { server: "amsterdam.geodns.info", port: "443", secret: "ee79e344818749bd7ac519130220c25d09", type: "mtproto" },
-  { server: "cdn.divpal.com", port: "8443", secret: "dd71889eb517157210d61df330a5f11d95", type: "mtproto" }
+  { server: "mkima.davay.click", port: "443", secret: "ee39300be14c4d54704c92416d555fa7026d6b696d612e64617661792e636c69636b" },
+  { server: "31.130.133.59", port: "443", secret: "ee79612e72754283dd67718731403044" },
+  { server: "redflag.yazaebalsyadelatproxy.co.uk", port: "443", secret: "ee69e899d89ec68e220ca177557322b27f726564666c61672e79617a7a616562616c73796164656c617470726f78792e6363" },
+  { server: "186.246.4.174", port: "8443", secret: "ddbd7949ea22934a3af773233bd1e6cd87" },
+  { server: "ppl.vpnpplvpn.top", port: "8443", secret: "ddbd7949ea22934a3af773233bd1e6cd87" },
+  { server: "51.158.187.113", port: "38443", secret: "ddca11911c0de0faffec7edbada55cab1e" },
+  { server: "212.47.236.50", port: "38443", secret: "ddca11911c0de0faffec7edbada55cab1e" },
+  { server: "dns.dnsrender.info", port: "443", secret: "ee79e344818749bd7ac519130220c25d09" },
+  { server: "amsterdam.geodns.info", port: "443", secret: "ee79e344818749bd7ac519130220c25d09" },
+  { server: "cdn.divpal.com", port: "8443", secret: "dd71889eb517157210d61df330a5f11d95" }
 ];
 
-const terminal=document.getElementById('terminal');
-const btn=document.getElementById('connectBtn');
-const anotherBtn=document.getElementById('anotherBtn');
+const bigBtn = document.getElementById('bigBtn');
+const bigState = document.getElementById('bigState');
 
-let idx=0, current=null, busy=false;
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-
-function clearTerminal(){terminal.innerHTML='';}
-function addLine(prefix,value,cls='val'){
-  const d=document.createElement('div');
-  d.innerHTML=`<span class="label">${prefix}</span> <span class="${cls}">${value}</span>`;
-  terminal.appendChild(d);
-}
-async function typeLine(prefix,value,delay=12,cls='val'){
-  return new Promise(res=>{
-    const d=document.createElement('div');
-    d.innerHTML=`<span class="label">${prefix}</span> <span class="${cls}"></span>`;
-    terminal.appendChild(d);
-    const span=d.querySelector('span:last-child'); let i=0;
-    const t=setInterval(()=>{ span.textContent+=value[i++]; if(i>=value.length){clearInterval(t);res();} },delay);
-  });
-}
+let idx = 0, current = null, on = false, busy = false;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 function buildUrl(i){
-  const t=(i.type||'mtproto').toLowerCase();
-  if(t==='mtproto') return `tg://proxy?server=${encodeURIComponent(i.server)}&port=${i.port}&secret=${encodeURIComponent(i.secret||'')}`;
-  if(t==='socks5') return `tg://socks?server=${encodeURIComponent(i.server)}&port=${i.port}`;
-  return `tg://http?server=${encodeURIComponent(i.server)}&port=${i.port}`;
+  return `tg://proxy?server=${encodeURIComponent(i.server)}&port=${i.port}&secret=${encodeURIComponent(i.secret||'')}`;
 }
 
-async function pickNext(withDelay){
+async function pickNext(){
   if(busy) return;
-  busy=true;
-  btn.classList.add('disabled');
-  anotherBtn.classList.remove('show');
-  clearTerminal();
+  busy = true; on = false;
 
-  const total = withDelay ? 90 : 30;
-  for(let n=0;n<total;n++){
-    const fake = PROXIES[Math.floor(Math.random()*PROXIES.length)];
-    addLine('анализ →', `${fake.server}:${fake.port}`, 'val');
-    await sleep(withDelay ? 110 : 70);
-    clearTerminal();
-  }
+  bigBtn.classList.add('disabled');
+  bigBtn.classList.remove('on');
+  bigState.textContent = 'ПОИСК';
 
-  current=PROXIES[idx % PROXIES.length];
+  await sleep(500);
+
+  current = PROXIES[idx % PROXIES.length];
   idx++;
 
-  await typeLine('server:', current.server, 14);
-  await typeLine('port:  ', String(current.port), 14);
-  await typeLine('secret:', current.secret||'', 6);
-  await sleep(100);
-  addLine('', 'сгенерировано','ok');
-
-  btn.classList.remove('disabled');
-  anotherBtn.classList.add('show');
-  busy=false;
-  scheduleResize();
+  bigBtn.classList.remove('disabled');
+  bigState.textContent = 'ВЫКЛ';
+  busy = false;
 }
 
-btn.addEventListener('click',()=>{ if(current) window.location.href=buildUrl(current); });
-anotherBtn.addEventListener('click',()=>{ pickNext(true); });
+bigBtn.addEventListener('click', () => {
+  if(!current) return;
 
-pickNext(false);
+  // при каждом нажатии — следующий прокси
+  on = !on;
 
-/* ========= ПИКСЕЛЬНАЯ РАМКА (пересчёт по факту) ========= */
-const canvas = document.getElementById('pixelCanvas');
-const ctx = canvas.getContext('2d');
-const gridEl = document.getElementById('pixelGrid');
-const wrapEl = document.getElementById('cardWrap');
-const CELL = 14;
-let W=0, H=0, pixels=[];
-let resizeTimer=null;
-
-function scheduleResize(){
-  clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(resize, 60);
-}
-
-function resize(){
-  const rect = gridEl.getBoundingClientRect();
-  const w = Math.round(rect.width);
-  const h = Math.round(rect.height);
-  if(w===0 || h===0) return;
-  W=w; H=h;
-
-  canvas.width = Math.floor(W * devicePixelRatio);
-  canvas.height = Math.floor(H * devicePixelRatio);
-  canvas.style.width = W + 'px';
-  canvas.style.height = H + 'px';
-  ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
-
-  const cols = Math.ceil(W / CELL);
-  const rows = Math.ceil(H / CELL);
-  pixels = [];
-  const CHARS = "01ABCDEF0123456789";
-
-  for(let y=0;y<rows;y++){
-    for(let x=0;x<cols;x++){
-      const edge = (y < 2) || (y >= rows-2) || (x < 2) || (x >= cols-2);
-      if(edge){
-        pixels.push({
-          x: x*CELL,
-          y: y*CELL,
-          phase: Math.random()*Math.PI*2,
-          speed: 0.015 + Math.random()*0.02,
-          ch: CHARS[Math.floor(Math.random()*CHARS.length)]
-        });
-      }
-    }
+  if(on){
+    bigBtn.classList.add('on');
+    bigState.textContent = 'ВКЛЮЧЕНО';
+    window.location.href = buildUrl(current);
+    // после открытия сразу готовим следующий
+    setTimeout(() => {
+      current = PROXIES[idx % PROXIES.length];
+      idx++;
+    }, 600);
+  } else {
+    bigBtn.classList.remove('on');
+    bigState.textContent = 'ВЫКЛ';
   }
-}
+});
 
-function draw(){
-  if(W===0||H===0){ requestAnimationFrame(draw); return; }
-  ctx.clearRect(0,0,W,H);
-  for(const p of pixels){
-    p.phase += p.speed;
-    const pulse = (Math.sin(p.phase)+1)/2;
-    const hue = 250 + pulse*40;
-    const light = 55 + pulse*25;
-    const alpha = 0.25 + pulse*0.75;
-
-    ctx.fillStyle = `hsla(${hue}, 85%, ${light}%, ${alpha})`;
-    ctx.fillRect(p.x+1, p.y+1, CELL-2, CELL-2);
-
-    ctx.font = `${CELL-4}px monospace`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = `rgba(255,255,255,${0.35 + pulse*0.5})`;
-    ctx.fillText(p.ch, p.x + CELL/2, p.y + CELL/2 + 1);
-
-    if(Math.random() < 0.012){
-      const chars = "01ABCDEF0123456789";
-      p.ch = chars[Math.floor(Math.random()*chars.length)];
-    }
-  }
-  requestAnimationFrame(draw);
-}
-
-// Пересчёт при изменении размеров контейнера (контент меняется)
-const ro = new ResizeObserver(() => scheduleResize());
-ro.observe(wrapEl);
-window.addEventListener('resize', scheduleResize);
-
-// Стартуем после полной загрузки
-window.addEventListener('load', () => { resize(); });
-setTimeout(resize, 100);
-draw();
+pickNext();
 </script>
 </body>
 </html>
