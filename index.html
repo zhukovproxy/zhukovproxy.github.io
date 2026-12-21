@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>ZhukovProxy</title>
+<title>Proxy Finder</title>
 <meta name="color-scheme" content="dark">
 <style>
 :root{
@@ -21,9 +21,40 @@ body{
   background-image:radial-gradient(circle at 50% 45%,rgba(124,58,237,.14) 0%,transparent 65%)!important;
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
   display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px;text-align:center;
+  overflow:hidden;
 }
+
+.card-wrap{
+  position:relative;
+  padding:24px;
+  border-radius:34px;
+  display:inline-block;
+}
+
+.pixel-grid{
+  position:absolute;
+  inset:0;
+  border-radius:34px;
+  overflow:hidden;
+  z-index:0;
+  pointer-events:none;
+}
+.pixel-grid canvas{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  display:block;
+}
+
 .glow-card{
-  position:relative;width:100%;max-width:380px;border-radius:26px;padding:2px;overflow:hidden;
+  position:relative;
+  z-index:1;
+  width:100%;
+  max-width:340px;
+  border-radius:26px;
+  padding:2px;
+  overflow:hidden;
   box-shadow:0 16px 48px rgba(0,0,0,.65),0 0 32px rgba(124,58,237,.18);
 }
 .glow-card::before{
@@ -34,26 +65,8 @@ body{
 @keyframes borderScroll{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
 .card-inner{
   position:relative;z-index:1;width:100%;background:#0f0d16!important;border-radius:24px;
-  padding:32px 24px;display:flex;flex-direction:column;align-items:center;gap:20px;
+  padding:26px 20px;display:flex;flex-direction:column;align-items:center;gap:18px;
 }
-.title-block{display:flex;flex-direction:column;align-items:center;gap:8px;}
-.brand-row{display:inline-flex;align-items:center;justify-content:center;gap:10px;}
-.shield-icon{width:26px;height:26px;color:#a78bfa!important;filter:drop-shadow(0 0 8px rgba(124,58,237,.65));}
-h1{font-size:30px;font-weight:700;color:#fff!important;}
-.subtitle{font-size:14px;color:#8b859c!important;max-width:260px;line-height:1.4;}
-.status-badge{
-  display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:34px;
-  background:rgba(255,255,255,.03)!important;border:1px solid rgba(167,139,250,.18);
-  padding:7px 16px;border-radius:99px;font-size:13px;font-weight:500;color:#f4f2f8!important;
-}
-.loader-dots{display:inline-flex;align-items:center;gap:4px;}
-.loader-dots span{
-  width:6px;height:6px;border-radius:50%;background:#a78bfa!important;animation:dotPulse 1.2s infinite ease-in-out;
-}
-.loader-dots span:nth-child(2){animation-delay:.2s}
-.loader-dots span:nth-child(3){animation-delay:.4s}
-@keyframes dotPulse{0%,80%,100%{transform:scale(.65);opacity:.4}40%{transform:scale(1.15);opacity:1}}
-.dot-online{display:none;width:8px;height:8px;border-radius:50%;background:#10b981!important;box-shadow:0 0 10px rgba(16,185,129,.8);}
 .terminal{
   width:100%;background:#0a0812;border:1px solid rgba(167,139,250,.15);border-radius:14px;
   padding:14px 16px;text-align:left;font-family:"JetBrains Mono","Consolas",monospace;font-size:12.5px;
@@ -62,7 +75,6 @@ h1{font-size:30px;font-weight:700;color:#fff!important;}
 .terminal .label{color:#6b6685}
 .terminal .val{color:#e9e4f5}
 .terminal .ok{color:#10b981}
-.terminal .type{color:#facc15}
 .connect-btn,.another-btn{
   width:100%;background:#7c3aed!important;color:#fff!important;border:none;cursor:pointer;
   font-family:inherit;font-size:16px;font-weight:600;padding:15px 24px;border-radius:16px;
@@ -77,41 +89,37 @@ h1{font-size:30px;font-weight:700;color:#fff!important;}
 </style>
 </head>
 <body>
-<div class="glow-card">
-  <div class="card-inner">
-    <div class="title-block">
-      <div class="brand-row">
-        <svg class="shield-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-          <path d="m9 12 2 2 4-4"/>
-        </svg>
-        <h1>ZhukovProxy</h1>
-      </div>
-      <p class="subtitle">ИИ-подбор прокси для Telegram</p>
+
+<div class="card-wrap" id="cardWrap">
+  <div class="pixel-grid" id="pixelGrid"><canvas id="pixelCanvas"></canvas></div>
+  <div class="glow-card">
+    <div class="card-inner">
+      <div class="terminal" id="terminal"></div>
+      <button type="button" id="connectBtn" class="connect-btn disabled">Подключить</button>
+      <button type="button" id="anotherBtn" class="another-btn">Найти новый прокси</button>
     </div>
-
-    <div class="status-badge">
-      <div class="loader-dots" id="loaderDots"><span></span><span></span><span></span></div>
-      <span class="dot-online" id="onlineDot"></span>
-      <span id="statusText">Загрузка</span>
-    </div>
-
-    <div class="terminal" id="terminal"></div>
-
-    <button type="button" id="connectBtn" class="connect-btn disabled">Подключить</button>
-    <button type="button" id="anotherBtn" class="another-btn">Найти другой сервер</button>
   </div>
 </div>
 
 <script>
+const PROXIES = [
+  { server: "mkima.davay.click", port: "443", secret: "ee39300be14c4d54704c92416d555fa7026d6b696d612e64617661792e636c69636b", type: "mtproto" },
+  { server: "31.130.133.59", port: "443", secret: "ee79612e72754283dd67718731403044", type: "mtproto" },
+  { server: "redflag.yazaebalsyadelatproxy.co.uk", port: "443", secret: "ee69e899d89ec68e220ca177557322b27f726564666c61672e79617a7a616562616c73796164656c617470726f78792e6363", type: "mtproto" },
+  { server: "186.246.4.174", port: "8443", secret: "ddbd7949ea22934a3af773233bd1e6cd87", type: "mtproto" },
+  { server: "ppl.vpnpplvpn.top", port: "8443", secret: "ddbd7949ea22934a3af773233bd1e6cd87", type: "mtproto" },
+  { server: "51.158.187.113", port: "38443", secret: "ddca11911c0de0faffec7edbada55cab1e", type: "mtproto" },
+  { server: "212.47.236.50", port: "38443", secret: "ddca11911c0de0faffec7edbada55cab1e", type: "mtproto" },
+  { server: "dns.dnsrender.info", port: "443", secret: "ee79e344818749bd7ac519130220c25d09", type: "mtproto" },
+  { server: "amsterdam.geodns.info", port: "443", secret: "ee79e344818749bd7ac519130220c25d09", type: "mtproto" },
+  { server: "cdn.divpal.com", port: "8443", secret: "dd71889eb517157210d61df330a5f11d95", type: "mtproto" }
+];
+
 const terminal=document.getElementById('terminal');
 const btn=document.getElementById('connectBtn');
 const anotherBtn=document.getElementById('anotherBtn');
-const loaderDots=document.getElementById('loaderDots');
-const onlineDot=document.getElementById('onlineDot');
-const statusText=document.getElementById('statusText');
 
-let pool=[]; let idx=0; let current=null; let typing=false;
+let idx=0, current=null, busy=false;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
 function clearTerminal(){terminal.innerHTML='';}
@@ -120,7 +128,7 @@ function addLine(prefix,value,cls='val'){
   d.innerHTML=`<span class="label">${prefix}</span> <span class="${cls}">${value}</span>`;
   terminal.appendChild(d);
 }
-async function typeLine(prefix,value,delay=14,cls='val'){
+async function typeLine(prefix,value,delay=12,cls='val'){
   return new Promise(res=>{
     const d=document.createElement('div');
     d.innerHTML=`<span class="label">${prefix}</span> <span class="${cls}"></span>`;
@@ -130,83 +138,132 @@ async function typeLine(prefix,value,delay=14,cls='val'){
   });
 }
 
-async function loadPool(){
-  loaderDots.style.display='inline-flex';
-  onlineDot.style.display='none';
-  statusText.textContent='Загрузка';
-  btn.classList.add('disabled');
-  anotherBtn.classList.remove('show');
-  clearTerminal();
-  addLine('источник →','servers.json','val');
-  try{
-    const r=await fetch('servers.json?t='+Date.now(),{cache:'no-store'});
-    if(!r.ok) throw new Error('HTTP '+r.status);
-    const data=await r.json();
-    pool=(data.servers||[]).filter(x=>x.server&&x.port&&x.secret);
-    if(data.counts){
-      addLine('найдено →',`mtproto:${data.counts.mtproto||0} socks5:${data.counts.socks5||0} http:${data.counts.http||0}`,'ok');
-    } else {
-      addLine('найдено →',pool.length+' живых прокси','ok');
-    }
-    if(data.updated) addLine('обновлено →',data.updated,'val');
-  }catch(e){
-    addLine('ошибка →',String(e),'val');
-    pool=[];
-  }
-  idx=0;
-  await sleep(400);
-  await pickNext();
-}
-
-async function pickNext(){
-  if(typing||!pool.length){
-    if(!pool.length){
-      statusText.textContent='Пусто';
-      loaderDots.style.display='none';
-      onlineDot.style.display='none';
-    }
-    return;
-  }
-  typing=true;
-  btn.classList.add('disabled');
-  anotherBtn.classList.remove('show');
-  loaderDots.style.display='inline-flex';
-  onlineDot.style.display='none';
-  statusText.textContent='Анализ';
-  clearTerminal();
-
-  current=pool[idx%pool.length]; idx++;
-
-  await typeLine('type:  ',current.type||'mtproto',14,'type');
-  await typeLine('server:',current.server,14);
-  await typeLine('port:  ',String(current.port),14);
-  if(current.secret) await typeLine('secret:',current.secret,6);
-  await sleep(100);
-  addLine('', '✓ прокси готов','ok');
-
-  loaderDots.style.display='none';
-  onlineDot.style.display='inline-block';
-  statusText.textContent='Готово';
-  btn.classList.remove('disabled');
-  anotherBtn.classList.add('show');
-  typing=false;
-}
-
 function buildUrl(i){
   const t=(i.type||'mtproto').toLowerCase();
-  if(t==='mtproto'){
-    return `tg://proxy?server=${encodeURIComponent(i.server)}&port=${i.port}&secret=${encodeURIComponent(i.secret||'')}`;
-  }
-  if(t==='socks5'){
-    return `tg://socks?server=${encodeURIComponent(i.server)}&port=${i.port}`;
-  }
+  if(t==='mtproto') return `tg://proxy?server=${encodeURIComponent(i.server)}&port=${i.port}&secret=${encodeURIComponent(i.secret||'')}`;
+  if(t==='socks5') return `tg://socks?server=${encodeURIComponent(i.server)}&port=${i.port}`;
   return `tg://http?server=${encodeURIComponent(i.server)}&port=${i.port}`;
 }
 
-btn.addEventListener('click',()=>{ if(current) window.location.href=buildUrl(current); });
-anotherBtn.addEventListener('click',()=>{ pickNext(); });
+async function pickNext(withDelay){
+  if(busy) return;
+  busy=true;
+  btn.classList.add('disabled');
+  anotherBtn.classList.remove('show');
+  clearTerminal();
 
-loadPool();
+  const total = withDelay ? 90 : 30;
+  for(let n=0;n<total;n++){
+    const fake = PROXIES[Math.floor(Math.random()*PROXIES.length)];
+    addLine('анализ →', `${fake.server}:${fake.port}`, 'val');
+    await sleep(withDelay ? 110 : 70);
+    clearTerminal();
+  }
+
+  current=PROXIES[idx % PROXIES.length];
+  idx++;
+
+  await typeLine('server:', current.server, 14);
+  await typeLine('port:  ', String(current.port), 14);
+  await typeLine('secret:', current.secret||'', 6);
+  await sleep(100);
+  addLine('', 'сгенерировано','ok');
+
+  btn.classList.remove('disabled');
+  anotherBtn.classList.add('show');
+  busy=false;
+  scheduleResize();
+}
+
+btn.addEventListener('click',()=>{ if(current) window.location.href=buildUrl(current); });
+anotherBtn.addEventListener('click',()=>{ pickNext(true); });
+
+pickNext(false);
+
+/* ========= ПИКСЕЛЬНАЯ РАМКА (пересчёт по факту) ========= */
+const canvas = document.getElementById('pixelCanvas');
+const ctx = canvas.getContext('2d');
+const gridEl = document.getElementById('pixelGrid');
+const wrapEl = document.getElementById('cardWrap');
+const CELL = 14;
+let W=0, H=0, pixels=[];
+let resizeTimer=null;
+
+function scheduleResize(){
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(resize, 60);
+}
+
+function resize(){
+  const rect = gridEl.getBoundingClientRect();
+  const w = Math.round(rect.width);
+  const h = Math.round(rect.height);
+  if(w===0 || h===0) return;
+  W=w; H=h;
+
+  canvas.width = Math.floor(W * devicePixelRatio);
+  canvas.height = Math.floor(H * devicePixelRatio);
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+
+  const cols = Math.ceil(W / CELL);
+  const rows = Math.ceil(H / CELL);
+  pixels = [];
+  const CHARS = "01ABCDEF0123456789";
+
+  for(let y=0;y<rows;y++){
+    for(let x=0;x<cols;x++){
+      const edge = (y < 2) || (y >= rows-2) || (x < 2) || (x >= cols-2);
+      if(edge){
+        pixels.push({
+          x: x*CELL,
+          y: y*CELL,
+          phase: Math.random()*Math.PI*2,
+          speed: 0.015 + Math.random()*0.02,
+          ch: CHARS[Math.floor(Math.random()*CHARS.length)]
+        });
+      }
+    }
+  }
+}
+
+function draw(){
+  if(W===0||H===0){ requestAnimationFrame(draw); return; }
+  ctx.clearRect(0,0,W,H);
+  for(const p of pixels){
+    p.phase += p.speed;
+    const pulse = (Math.sin(p.phase)+1)/2;
+    const hue = 250 + pulse*40;
+    const light = 55 + pulse*25;
+    const alpha = 0.25 + pulse*0.75;
+
+    ctx.fillStyle = `hsla(${hue}, 85%, ${light}%, ${alpha})`;
+    ctx.fillRect(p.x+1, p.y+1, CELL-2, CELL-2);
+
+    ctx.font = `${CELL-4}px monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = `rgba(255,255,255,${0.35 + pulse*0.5})`;
+    ctx.fillText(p.ch, p.x + CELL/2, p.y + CELL/2 + 1);
+
+    if(Math.random() < 0.012){
+      const chars = "01ABCDEF0123456789";
+      p.ch = chars[Math.floor(Math.random()*chars.length)];
+    }
+  }
+  requestAnimationFrame(draw);
+}
+
+// Пересчёт при изменении размеров контейнера (контент меняется)
+const ro = new ResizeObserver(() => scheduleResize());
+ro.observe(wrapEl);
+window.addEventListener('resize', scheduleResize);
+
+// Стартуем после полной загрузки
+window.addEventListener('load', () => { resize(); });
+setTimeout(resize, 100);
+draw();
 </script>
 </body>
 </html>
